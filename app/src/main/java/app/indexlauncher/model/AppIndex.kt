@@ -2,8 +2,9 @@ package app.indexlauncher.model
 
 import java.text.Collator
 import java.text.Normalizer
+import java.util.Base64
 
-/** A launchable activity (an app may expose more than one). */
+/** A launchable activity or a shortcut pinned by this launcher. */
 data class AppEntry(
     val packageName: String,
     val activityName: String,
@@ -11,10 +12,22 @@ data class AppEntry(
     val profileSerial: Long? = null,
     val indexLabel: String = label,
     val englishLabel: String? = null,
+    val shortcutId: String? = null,
 ) {
-    // Keep existing personal-app IDs so saved favorites survive the profile-aware catalog.
-    val id: String get() = if (profileSerial == null) "$packageName/$activityName"
+    // Shortcut IDs are arbitrary strings; encode them to keep newline-separated favorites safe.
+    // Activity/label changes must not change a pinned shortcut's identity.
+    val id: String get() = if (shortcutId != null) {
+        val encoded = Base64.getUrlEncoder().withoutPadding().encodeToString(shortcutId.toByteArray(Charsets.UTF_8))
+        "shortcut:${profileSerial ?: "personal"}:$packageName:$encoded"
+    } else if (profileSerial == null) "$packageName/$activityName"
         else "profile:$profileSerial:$packageName/$activityName"
+}
+
+/** Local shortcut names drive display, search, and sorting, without changing launch identity. */
+fun AppEntry.withShortcutName(name: String?, romanize: (String) -> String): AppEntry {
+    if (shortcutId == null) return this
+    val displayName = name?.trim()?.takeIf(String::isNotBlank) ?: label
+    return copy(label = displayName, indexLabel = romanize(displayName))
 }
 
 data class AppSection(val letter: Char, val apps: List<AppEntry>)

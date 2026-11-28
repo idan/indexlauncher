@@ -45,6 +45,8 @@ class AppMenuActions(
     val loadShortcuts: suspend (AppEntry) -> AppShortcuts = { AppShortcuts() },
     val onShortcutClick: (AppEntry, AppShortcut) -> Unit = { _, _ -> },
     val onAppInfoClick: (AppEntry) -> Unit = {},
+    val onRemoveShortcut: (AppEntry) -> Unit = {},
+    val onRenameShortcut: (AppEntry) -> Unit = {},
 ) {
     companion object { val None = AppMenuActions() }
 }
@@ -95,7 +97,25 @@ internal fun AppShortcutMenu(app: AppEntry, state: AppMenuState, actions: AppMen
                 },
             )
         }
-        if (message != null || !result?.items.isNullOrEmpty()) HorizontalDivider()
+        if (app.shortcutId != null) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.rename)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_edit), contentDescription = null) },
+                onClick = {
+                    state.dismiss()
+                    actions.onRenameShortcut(app)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.remove_shortcut)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null) },
+                onClick = {
+                    state.dismiss()
+                    actions.onRemoveShortcut(app)
+                },
+            )
+        }
+        if (app.shortcutId != null || message != null || !result?.items.isNullOrEmpty()) HorizontalDivider()
         DropdownMenuItem(
             text = { Text(stringResource(R.string.app_info)) },
             leadingIcon = { Icon(painterResource(R.drawable.ic_app_info), contentDescription = null) },

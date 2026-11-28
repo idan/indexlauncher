@@ -45,6 +45,7 @@ import app.indexlauncher.data.IconShapeRepository
 import app.indexlauncher.data.InstalledAppsRepository
 import app.indexlauncher.data.ItemSpacingRepository
 import app.indexlauncher.data.PageSettingsRepository
+import app.indexlauncher.data.PinnedShortcutsRepository
 import app.indexlauncher.data.WidgetCatalogRepository
 import app.indexlauncher.data.WidgetPlacementRepository
 import app.indexlauncher.data.WidgetProvider
@@ -60,6 +61,7 @@ import app.indexlauncher.ui.WidgetGalleryScreen
 import app.indexlauncher.ui.WidgetPageScreen
 import app.indexlauncher.ui.WidgetPageOverview
 import app.indexlauncher.ui.RetainedWidgetHost
+import app.indexlauncher.ui.RenameShortcutDialog
 import app.indexlauncher.ui.theme.IndexLauncherTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -75,6 +77,7 @@ private const val PENDING_WIDGET_PROFILE = "pending_widget_profile"
 private const val GALLERY_PAGE = "gallery_page"
 private const val HOME_REQUEST = "home_request"
 private const val REORDER_PAGE = "reorder_page"
+private const val RENAMING_SHORTCUT_ID = "renaming_shortcut_id"
 internal const val ACTION_REORDER_WIDGET_PAGES = "app.indexlauncher.action.REORDER_WIDGET_PAGES"
 
 class MainActivity : ComponentActivity() {
@@ -97,8 +100,14 @@ class MainActivity : ComponentActivity() {
     private val favorites by lazy { FavoritesRepository(applicationContext) }
     private val launcherApps by lazy { getSystemService(LauncherApps::class.java) }
     private val appShortcuts by lazy { AppShortcutsRepository(applicationContext) }
+    private val pinnedShortcuts by lazy { PinnedShortcutsRepository(applicationContext) }
     private val appMenuActions by lazy {
-        AppMenuActions(appShortcuts::loadShortcuts, ::launchShortcut, ::showAppInfo)
+        AppMenuActions(
+            appShortcuts::loadShortcuts, ::launchShortcut, ::showAppInfo, ::removeShortcut,
+            onRenameShortcut = { app ->
+                if (app.shortcutId != null && !renamingShortcutSaving) renamingShortcutId = app.id
+            },
+        )
     }
     private val userManager by lazy { getSystemService(UserManager::class.java) }
     private val widgetHost by lazy { RetainedWidgetHost(this, WIDGET_HOST_ID) }
@@ -107,6 +116,8 @@ class MainActivity : ComponentActivity() {
     private var pendingWidgetPage: String? = null
     private var pendingProvider: ComponentName? = null
     private var pendingProfileSerial: Long? = null
+    private var renamingShortcutId by mutableStateOf<String?>(null)
+    private var renamingShortcutSaving by mutableStateOf(false)
     private var galleryPage by mutableStateOf<String?>(null)
     private var reorderPage by mutableIntStateOf(-1)
     private var homeRequest by mutableIntStateOf(0)
@@ -143,6 +154,7 @@ class MainActivity : ComponentActivity() {
         pendingProfileSerial = savedInstanceState?.takeIf { it.containsKey(PENDING_WIDGET_PROFILE) }
             ?.getLong(PENDING_WIDGET_PROFILE)
         galleryPage = savedInstanceState?.getString(GALLERY_PAGE)
+        renamingShortcutId = savedInstanceState?.getString(RENAMING_SHORTCUT_ID)
         if (pendingWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID && pendingProvider == null) {
             cancelPendingWidget()
         }
@@ -164,6 +176,10 @@ class MainActivity : ComponentActivity() {
                 val widgetGaps = widgetSpacing.spacing.collectAsStateWithLifecycle().value
                 val widgets = widgetPlacements.widgets.collectAsStateWithLifecycle().value
                 val favoriteIds = favorites.ids.collectAsStateWithLifecycle().value
+                val renamingApp = state.apps.firstOrNull { it.id == renamingShortcutId && it.shortcutId != null }
+                LaunchedEffect(renamingShortcutId, renamingApp, state.isLoading) {
+                    if (!state.isLoading && renamingApp == null) renamingShortcutId = null
+                }
                 LaunchedEffect(state.iconCatalogVersion, iconShape, favoriteIds) {
                     viewModel.preloadIcons(iconShape, favoriteIds)
                 }
@@ -255,6 +271,14 @@ class MainActivity : ComponentActivity() {
                             onDismiss = { if (!selectingWidget) galleryPage = null },
                         )
                     }
+                    if (renamingApp != null) {
+                        RenameShortcutDialog(
+                            app = renamingApp,
+                            saving = renamingShortcutSaving,
+                            onSave = { renameShortcut(renamingApp, it) },
+                            onDismiss = { renamingShortcutId = null },
+                        )
+                    }
                 }
             }
         }
@@ -267,6 +291,7 @@ class MainActivity : ComponentActivity() {
         if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
             galleryPage = null
             reorderPage = -1
+            renamingShortcutId = null
             homeRequest++
         } else if (intent.action == ACTION_REORDER_WIDGET_PAGES) {
             galleryPage = null
@@ -307,6 +332,7 @@ class MainActivity : ComponentActivity() {
         pendingProfileSerial?.let { outState.putLong(PENDING_WIDGET_PROFILE, it) }
         outState.putString(GALLERY_PAGE, galleryPage)
         outState.putInt(REORDER_PAGE, reorderPage)
+        outState.putString(RENAMING_SHORTCUT_ID, renamingShortcutId)
         super.onSaveInstanceState(outState)
     }
 
@@ -450,7 +476,39 @@ class MainActivity : ComponentActivity() {
         widgetHost.deleteAppWidgetId(id)
     }
 
+    private fun renameShortcut(app: AppEntry, name: String) {
+        if (renamingShortcutSaving || name.isBlank()) return
+        renamingShortcutSaving = true
+        lifecycleScope.launch {
+            try {
+                if (pinnedShortcuts.rename(app, name)) {
+                    if (renamingShortcutId == app.id) renamingShortcutId = null
+                } else {
+                    Toast.makeText(this@MainActivity, R.string.rename_shortcut_error, Toast.LENGTH_SHORT).show()
+                }
+                viewModel.refreshApps()
+            } finally {
+                renamingShortcutSaving = false
+            }
+        }
+    }
+
+    private fun removeShortcut(app: AppEntry) {
+        lifecycleScope.launch {
+            if (pinnedShortcuts.remove(app)) {
+                favorites.remove(app.id)
+                viewModel.refreshApps()
+            } else {
+                Toast.makeText(this@MainActivity, R.string.remove_shortcut_error, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     private fun launchApp(app: AppEntry) {
+        if (app.shortcutId != null) {
+            launchShortcut(app, AppShortcut(app.shortcutId, app.label))
+            return
+        }
         try {
             val user = app.userHandle(userManager) ?: run {
                 showLaunchError()

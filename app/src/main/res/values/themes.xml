@@ -8,4 +8,9 @@
         <item name="android:windowShowWallpaper">false</item>
         <item name="android:windowBackground">#FAF9F6</item>
     </style>
+    <style name="Theme.IndexLauncher.PinShortcut" parent="Theme.IndexLauncher.Settings">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowDisablePreview">true</item>
+    </style>
 </resources>

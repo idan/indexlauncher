@@ -56,10 +56,22 @@ class AppShortcutMenuTest {
         assertEquals(0, launches)
     }
 
+    @Test fun pinnedShortcutRenameActionPassesTheExactTargetAndDismissesTheMenu() {
+        val pinned = app.copy(label = "Pinned website", profileSerial = 42, shortcutId = "website")
+        var renamed: AppEntry? = null
+        showRow(AppMenuActions(onRenameShortcut = { renamed = it }), pinned)
+        hold(pinned.label)
+        compose.onNodeWithText(compose.activity.getString(R.string.rename)).performClick()
+        assertEquals(pinned, renamed)
+        compose.onNodeWithText(appInfo).assertDoesNotExist()
+        assertEquals(0, launches)
+    }
+
     @Test fun appWithoutShortcutsStillHasAppInfo() {
         var selected: AppEntry? = null
         showRow(AppMenuActions(onAppInfoClick = { selected = it }))
         hold(app.label)
+        compose.onNodeWithText(compose.activity.getString(R.string.rename)).assertDoesNotExist()
         compose.onNodeWithText(appInfo).performClick()
         assertEquals(app, selected)
         compose.onNodeWithText(appInfo).assertDoesNotExist()
@@ -161,6 +173,18 @@ class AppShortcutMenuTest {
         assertEquals(0, launches)
     }
 
+    @Test fun pinnedShortcutMenuOffersRemovalWithoutAffectingOrdinaryAppMenus() {
+        val pinned = app.copy(label = "Pinned website", shortcutId = "website")
+        var removed: AppEntry? = null
+        showRow(AppMenuActions(onRemoveShortcut = { removed = it }), pinned)
+        hold(pinned.label)
+        compose.onNodeWithText(appInfo).assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.getString(R.string.remove_shortcut)).performClick()
+        assertEquals(pinned, removed)
+        compose.onNodeWithText(appInfo).assertDoesNotExist()
+        assertEquals(0, launches)
+    }
+
     private val appInfo get() = compose.activity.getString(R.string.app_info)
 
     private fun hold(label: String) {
@@ -172,13 +196,13 @@ class AppShortcutMenuTest {
         compose.waitForIdle()
     }
 
-    private fun showRow(actions: AppMenuActions) {
+    private fun showRow(actions: AppMenuActions, entry: AppEntry = app) {
         compose.setContent {
             IndexLauncherTheme {
                 val menu = remember { AppMenuState() }
                 Column(Modifier.fillMaxSize().padding(top = 48.dp)) {
                     AppRow(
-                        app = app,
+                        app = entry,
                         catalogVersion = 1,
                         iconShape = IconShape.DeviceDefault,
                         loadIcon = { _, _, _ -> null },

@@ -46,6 +46,8 @@ class AppShortcutsRepository(context: Context) {
 
     suspend fun loadShortcuts(app: AppEntry): AppShortcuts = withContext(Dispatchers.IO) {
         try {
+            // A pinned item is already a shortcut, not another launcher-activity submenu.
+            if (app.shortcutId != null) return@withContext AppShortcuts()
             if (!launcherApps.hasShortcutHostPermission()) {
                 return@withContext AppShortcuts(availability = ShortcutAvailability.NOT_DEFAULT_LAUNCHER)
             }

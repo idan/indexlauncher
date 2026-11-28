@@ -95,10 +95,20 @@ class AppIconRepository(context: Context) {
         return try {
             val user = app.userHandle(userManager) ?: return null
             if (user !in launcherApps.profiles || userManager.isQuietModeEnabled(user)) return null
-            val activity = launcherApps.resolveActivity(
-                Intent.makeMainActivity(ComponentName(app.packageName, app.activityName)), user,
-            ) ?: return null
-            val icon = activity.getIcon(0)
+            val icon = if (app.shortcutId != null) {
+                if (!launcherApps.hasShortcutHostPermission()) return null
+                val query = LauncherApps.ShortcutQuery().setPackage(app.packageName)
+                    .setShortcutIds(listOf(app.shortcutId))
+                    .setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED)
+                val shortcut = launcherApps.getShortcuts(query, user).orEmpty()
+                    .firstOrNull { it.isPinned && it.isEnabled } ?: return null
+                launcherApps.getShortcutIconDrawable(shortcut, resources.displayMetrics.densityDpi) ?: return null
+            } else {
+                val activity = launcherApps.resolveActivity(
+                    Intent.makeMainActivity(ComponentName(app.packageName, app.activityName)), user,
+                ) ?: return null
+                activity.getIcon(0)
+            }
             val rendered = Bitmap.createBitmap(iconSizePx, iconSizePx, Bitmap.Config.ARGB_8888).also { bitmap ->
                 val canvas = Canvas(bitmap)
                 if (icon is AdaptiveIconDrawable && shape != IconShape.DeviceDefault) {

@@ -59,6 +59,7 @@ class InstalledAppsRepository(private val context: Context) {
         val transliterator = Transliterator.getInstance("Any-Latin; Latin-ASCII")
         val englishConfiguration = Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
         val packageManager = context.packageManager
+        val pinnedShortcuts = PinnedShortcutsRepository(context)
 
         val apps = launcherApps.profiles.flatMap { user ->
             if (user != Process.myUserHandle() &&
@@ -67,7 +68,7 @@ class InstalledAppsRepository(private val context: Context) {
             if (userManager.isQuietModeEnabled(user)) return@flatMap emptyList()
             val serial = if (user == Process.myUserHandle()) null else userManager.getSerialNumberForUser(user)
             check(serial == null || serial >= 0L) { "Missing serial number for accessible profile" }
-            launcherApps.getActivityList(null, user).mapNotNull { activity ->
+            val activities = launcherApps.getActivityList(null, user).mapNotNull { activity ->
                 val component = activity.componentName
                 if (component.packageName == context.packageName) return@mapNotNull null
                 val label = activity.label.toString().ifBlank { component.packageName }
@@ -83,6 +84,7 @@ class InstalledAppsRepository(private val context: Context) {
                     englishLabel = english,
                 )
             }
+            activities + pinnedShortcuts.loadApps(user, serial, transliterator::transliterate)
         }
         sortAppsForIndex(apps.distinctBy(AppEntry::id), collator)
     }
