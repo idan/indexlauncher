@@ -7,11 +7,7 @@
     <string name="loading_app_shortcuts">Loading shortcuts…</string>
     <string name="app_shortcuts_require_default_home">Set Index Launcher as your default Home app to see shortcuts.</string>
     <string name="app_shortcuts_unavailable">App shortcuts are unavailable.</string>
-    <string name="pin_shortcut_title">Add home-screen shortcut?</string>
-    <string name="pin_shortcut_description">Provided by %1$s.</string>
     <string name="shortcut_name">Name</string>
-    <string name="also_add_to_favorites">Also add to favorites</string>
-    <string name="add_shortcut">Add shortcut</string>
     <string name="pin_shortcut_error">Couldn’t add shortcut. Make sure Index Launcher is your default Home app and try again.</string>
     <string name="rename">Rename</string>
     <string name="rename_shortcut_title">Rename shortcut</string>

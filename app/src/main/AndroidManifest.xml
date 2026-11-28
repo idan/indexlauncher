@@ -27,7 +27,7 @@
             android:excludeFromRecents="true"
             android:permission="android.permission.BIND_APPWIDGET"
             android:taskAffinity=""
-            android:theme="@style/Theme.IndexLauncher.PinShortcut">
+            android:theme="@android:style/Theme.NoDisplay">
             <intent-filter>
                 <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
                 <category android:name="android.intent.category.DEFAULT" />

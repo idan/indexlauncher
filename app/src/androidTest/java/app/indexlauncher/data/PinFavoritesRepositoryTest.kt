@@ -25,14 +25,14 @@ class PinFavoritesRepositoryTest {
         target.deleteSharedPreferences(prefix + "favorites")
     }
 
-    @Test fun confirmationAppendsToLatestOrderAndRepinningIsIdempotent() {
+    @Test fun explicitAddsAppendToLatestOrderAndAreIdempotent() {
         val home = FavoritesRepository(context)
-        val confirmation = FavoritesRepository(context) // Its initial state will become stale.
+        val stale = FavoritesRepository(context)
         home.add("first/Main")
         home.add("second/Main")
         home.reorder(listOf("second/Main", "first/Main"))
-        confirmation.add("shortcut:personal:browser:site")
-        confirmation.add("shortcut:personal:browser:site")
+        stale.add("shortcut:personal:browser:site")
+        stale.add("shortcut:personal:browser:site")
         home.refresh()
         assertEquals(listOf("second/Main", "first/Main", "shortcut:personal:browser:site"), home.ids.value)
         assertEquals(home.ids.value, FavoritesRepository(context).ids.value)
@@ -45,11 +45,11 @@ class PinFavoritesRepositoryTest {
         assertEquals(emptyList<String>(), FavoritesRepository(context).ids.value)
     }
 
-    @Test fun repinningRestoresAFavoriteRemovedByAnotherRepository() {
-        val confirmation = FavoritesRepository(context)
-        confirmation.add("shortcut:personal:browser:site")
+    @Test fun explicitlyAddingRestoresAFavoriteRemovedByAnotherRepository() {
+        val stale = FavoritesRepository(context)
+        stale.add("shortcut:personal:browser:site")
         FavoritesRepository(context).remove("shortcut:personal:browser:site")
-        confirmation.add("shortcut:personal:browser:site")
+        stale.add("shortcut:personal:browser:site")
         assertEquals(listOf("shortcut:personal:browser:site"), FavoritesRepository(context).ids.value)
     }
 

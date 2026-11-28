@@ -27,6 +27,7 @@ class PinnedShortcutsRepositoryTest {
         assertEquals("android.permission.BIND_APPWIDGET", info.permission)
         // System pin requests use NEW_TASK | CLEAR_TASK and must never reuse the Home task.
         assertNull(info.taskAffinity)
+        assertEquals(android.R.style.Theme_NoDisplay, info.theme)
         val handlers = context.packageManager.queryIntentActivities(
             Intent(LauncherApps.ACTION_CONFIRM_PIN_SHORTCUT).setPackage(context.packageName),
             PackageManager.ResolveInfoFlags.of(0),

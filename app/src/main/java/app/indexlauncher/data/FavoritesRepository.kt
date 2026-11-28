@@ -20,7 +20,7 @@ class FavoritesRepository(context: Context) {
         save(toggleFavorite(_ids.value, appId))
     }
 
-    /** Pin confirmation runs in another activity/repository instance; read the latest saved order. */
+    /** Callers may hold different repository instances; read the latest saved order before adding. */
     fun add(appId: String) {
         refresh()
         save((_ids.value + appId).distinct())
