@@ -135,6 +135,7 @@ fun LauncherScreen(
     widgetSpacing: WidgetSpacing = WidgetSpacing.Default,
     leftScrubbingEnabled: Boolean = true,
     getCachedIcon: (AppEntry, Int, IconShape) -> Bitmap? = { _, _, _ -> null },
+    appMenuActions: AppMenuActions = AppMenuActions.None,
 ) {
     val sections = remember(state.apps) { groupAppsByLetter(state.apps) }
     val favorites = remember(state.apps, favoriteIds) { favoriteApps(state.apps, favoriteIds) }
@@ -154,6 +155,11 @@ fun LauncherScreen(
     var allAppsVisible by rememberSaveable { mutableStateOf(false) }
     var searchVisible by rememberSaveable { mutableStateOf(false) }
     var openRowId by remember { mutableStateOf<String?>(null) }
+    val appMenuState = remember { AppMenuState() }
+
+    LaunchedEffect(active, state.iconCatalogVersion, homeEditing) {
+        appMenuState.dismiss()
+    }
     var scrub by remember { mutableStateOf<RailScrub?>(null) }
     var railExpanded by remember { mutableStateOf(true) }
     var handledHomeRequest by rememberSaveable { mutableIntStateOf(0) }
@@ -161,6 +167,7 @@ fun LauncherScreen(
     fun showFavorites(collapseRail: Boolean = true) {
         // Reset even when already on favorites, including offsets inside an oversized widget.
         favoriteReorder.finish()
+        appMenuState.dismiss()
         favoritesListState.requestScrollToItem(0)
         allAppsVisible = false
         searchVisible = false
@@ -177,6 +184,7 @@ fun LauncherScreen(
         }
     }
     val openSearch by rememberUpdatedState {
+        appMenuState.dismiss()
         searchVisible = true
         openRowId = null
         railExpanded = false
@@ -211,8 +219,9 @@ fun LauncherScreen(
     }
 
     // Home editing must still handle Back when its lazy widget header is offscreen.
-    BackHandler(enabled = active && (searchVisible || allAppsVisible || openRowId != null || homeEditing || favoriteReorder.draggedId != null)) {
+    BackHandler(enabled = active && (appMenuState.appId != null || searchVisible || allAppsVisible || openRowId != null || homeEditing || favoriteReorder.draggedId != null)) {
         when {
+            appMenuState.appId != null -> appMenuState.dismiss()
             favoriteReorder.draggedId != null -> favoriteReorder.finish()
             searchVisible -> searchVisible = false
             openRowId != null -> openRowId = null
@@ -225,12 +234,14 @@ fun LauncherScreen(
     }
 
     fun openAllAppsAt(letter: Char) {
+        appMenuState.dismiss()
         allAppsVisible = true
         openRowId = null
         allAppsListState.requestScrollToItem(jumpPositions.getValue(letter))
     }
 
     fun openAllAppsTools() {
+        appMenuState.dismiss()
         allAppsVisible = true
         openRowId = null
         allAppsListState.requestScrollToItem(sections.sumOf { 1 + it.apps.size } + 2)
@@ -248,10 +259,12 @@ fun LauncherScreen(
                     leftInsetPx = with(density) { leftGutter.toPx() },
                     rightInsetPx = with(density) { (if (hasRail) railWidth else 0.dp).toPx() },
                     onStart = {
+                        appMenuState.dismiss()
                         openRowId = null
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     },
                     onDrop = { if (it != favoriteKeys) onReorderFavorites(it) },
+                    onLongPress = { id -> favoritesById[id]?.let(appMenuState::open) },
                 )
                 .semantics {
                     customActions = listOf(CustomAccessibilityAction(editWidgetLabel) {
@@ -327,6 +340,10 @@ fun LauncherScreen(
                         onToggleFavorite = onToggleFavorite,
                         onClick = onAppClick,
                         accessibilityActions = moveActions,
+                        menuState = appMenuState,
+                        menuActions = appMenuActions,
+                        // The list distinguishes hold-and-release from hold-and-drag.
+                        handleTouchLongPress = homeEditing,
                     )
                 }
             }
@@ -361,6 +378,7 @@ fun LauncherScreen(
                         onAppClick = onAppClick,
                         onDismiss = { searchVisible = false },
                         active = active,
+                        appMenuActions = appMenuActions,
                     )
                 }
                 else -> {
@@ -411,6 +429,8 @@ fun LauncherScreen(
                                                 onReveal = { openRowId = it },
                                                 onToggleFavorite = onToggleFavorite,
                                                 onClick = onAppClick,
+                                                menuState = appMenuState,
+                                                menuActions = appMenuActions,
                                             )
                                         }
                                     }

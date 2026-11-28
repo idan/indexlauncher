@@ -7,6 +7,7 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.LauncherApps
+import android.content.pm.ShortcutInfo
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Process
@@ -37,6 +38,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import app.indexlauncher.data.AppIconRepository
+import app.indexlauncher.data.AppShortcut
+import app.indexlauncher.data.AppShortcutsRepository
 import app.indexlauncher.data.FavoritesRepository
 import app.indexlauncher.data.IconShapeRepository
 import app.indexlauncher.data.InstalledAppsRepository
@@ -49,6 +52,7 @@ import app.indexlauncher.data.WidgetSpacingRepository
 import app.indexlauncher.data.userHandle
 import app.indexlauncher.model.AppEntry
 import app.indexlauncher.model.HomePage
+import app.indexlauncher.ui.AppMenuActions
 import app.indexlauncher.ui.HomePager
 import app.indexlauncher.ui.LauncherScreen
 import app.indexlauncher.ui.LauncherViewModel
@@ -92,6 +96,10 @@ class MainActivity : ComponentActivity() {
     private val widgetCatalog by lazy { WidgetCatalogRepository(applicationContext) }
     private val favorites by lazy { FavoritesRepository(applicationContext) }
     private val launcherApps by lazy { getSystemService(LauncherApps::class.java) }
+    private val appShortcuts by lazy { AppShortcutsRepository(applicationContext) }
+    private val appMenuActions by lazy {
+        AppMenuActions(appShortcuts::loadShortcuts, ::launchShortcut, ::showAppInfo)
+    }
     private val userManager by lazy { getSystemService(UserManager::class.java) }
     private val widgetHost by lazy { RetainedWidgetHost(this, WIDGET_HOST_ID) }
     private val widgetManager by lazy { AppWidgetManager.getInstance(this) }
@@ -108,6 +116,8 @@ class MainActivity : ComponentActivity() {
         override fun onPackageAdded(packageName: String, user: UserHandle) = refreshCatalogs()
         override fun onPackageChanged(packageName: String, user: UserHandle) = refreshCatalogs()
         override fun onPackageRemoved(packageName: String, user: UserHandle) = refreshCatalogs()
+        override fun onShortcutsChanged(packageName: String, shortcuts: List<ShortcutInfo>, user: UserHandle) =
+            refreshCatalogs()
         override fun onPackagesAvailable(packageNames: Array<String>, user: UserHandle, replacing: Boolean) =
             refreshCatalogs()
         override fun onPackagesUnavailable(packageNames: Array<String>, user: UserHandle, replacing: Boolean) =
@@ -195,6 +205,7 @@ class MainActivity : ComponentActivity() {
                                 onToggleFavorite = favorites::toggle,
                                 onReorderFavorites = favorites::reorder,
                                 onAppClick = ::launchApp,
+                                appMenuActions = appMenuActions,
                                 onOpenSettings = { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) },
                                 onLoadIcon = viewModel::loadIcon,
                                 getCachedIcon = viewModel::getCachedIcon,
@@ -451,6 +462,48 @@ class MainActivity : ComponentActivity() {
         } catch (e: SecurityException) {
             showLaunchError()
         }
+    }
+
+    private fun launchShortcut(app: AppEntry, shortcut: AppShortcut) {
+        try {
+            val user = app.userHandle(userManager) ?: run {
+                showLaunchError()
+                return
+            }
+            launcherApps.startShortcut(app.packageName, shortcut.id, null, null, user)
+        } catch (e: ActivityNotFoundException) {
+            showLaunchError()
+        } catch (e: SecurityException) {
+            showLaunchError()
+        } catch (e: IllegalStateException) {
+            showLaunchError()
+        } catch (e: IllegalArgumentException) {
+            showLaunchError()
+        }
+    }
+
+    private fun showAppInfo(app: AppEntry) {
+        try {
+            val user = app.userHandle(userManager) ?: run {
+                showAppInfoError()
+                return
+            }
+            // This API also opens the correct work-profile app's system details screen.
+            launcherApps.startAppDetailsActivity(ComponentName(app.packageName, app.activityName), user, null, null)
+        } catch (e: ActivityNotFoundException) {
+            showAppInfoError()
+        } catch (e: SecurityException) {
+            showAppInfoError()
+        } catch (e: IllegalStateException) {
+            showAppInfoError()
+        } catch (e: IllegalArgumentException) {
+            showAppInfoError()
+        }
+    }
+
+    private fun showAppInfoError() {
+        Toast.makeText(this, R.string.app_info_error, Toast.LENGTH_SHORT).show()
+        viewModel.refreshApps()
     }
 
     private fun showLaunchError() {

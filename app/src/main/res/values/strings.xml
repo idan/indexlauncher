@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Index Launcher</string>
+    <string name="show_app_actions">Show app shortcuts and info</string>
+    <string name="app_info">App info</string>
+    <string name="app_info_error">Could not open app info.</string>
+    <string name="loading_app_shortcuts">Loading shortcuts…</string>
+    <string name="app_shortcuts_require_default_home">Set Index Launcher as your default Home app to see shortcuts.</string>
+    <string name="app_shortcuts_unavailable">App shortcuts are unavailable.</string>
     <string name="wallpaper">Wallpaper</string>
     <string name="appearance_title">Appearance</string>
     <string name="wallpaper_settings_description">Choose a static or live system wallpaper</string>

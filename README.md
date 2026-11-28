@@ -17,6 +17,7 @@ _All the rest of the text is AI, but I think it's useful._
 
 - **Favorites first.** A bottom-aligned list of your everyday apps, with a swipe-to-star action for adding and removing favorites. Long-press and drag to reorder; longer lists scroll, and your chosen order persists across restarts.
 - **Fast alphabetical access.** Tap or scrub the A–Z rail to jump through all apps, with a target bubble and a subtle haptic tick for each new entry while scrubbing. In single-pane mode, an invisible left-edge gutter also scrubs the right index; its bubble follows your finger vertically beside that index. Only populated letters appear. Non-Latin app names keep their original labels, with romanized indexing and search aliases where available.
+- **App shortcuts and info.** Long-press an app for its published shortcuts, with **App info** underneath. In favorites, hold and release for the menu or hold and drag to reorder. Shortcuts require Index Launcher to be your default Home app; App info does not.
 - **Search on demand.** Use the search button in all apps to open focused, keyboard-ready app search. Scrolling favorites never opens search, and there is no permanent search box on Home.
 - **Widgets without an icon grid.** Place widgets above favorites or on up to five pages to the left. Mix full-width widgets with pairs of half-width widgets; resize, reorder, and remove them in Edit mode. Reorder entire pages in a thumbnail overview. Hiding a page retains its widgets.
 - **Foldable-friendly Home.** Wide windows show widgets on the left while keeping your current favorites, all-apps, or search view on the right. Folding returns to the app screen; the widget pane remembers its page.
@@ -33,6 +34,7 @@ Index Launcher is in development and supports **Android 15+ (API 35)**. Private 
 | Browse all apps | Touch or scrub the right index, or the invisible left-edge gutter in single-pane mode. Letters jump to sections; `#` covers numbers and names without a Latin index initial. |
 | Return to favorites | Use Android’s Home button/swipe-up gesture, scrub to `★`, or press Back in all apps. Home and `★` reset the shared widgets/favorites list to the top, even if already showing favorites. Back closes a revealed app row first. |
 | Add/remove a favorite | Swipe left on an app row, then tap its star. This works in favorites, all apps, and search. |
+| App shortcuts / system app info | Long-press an app in all apps or search; in favorites, hold and release without dragging. Tap a shortcut to launch it or **App info** to open its system details. Back or an outside tap closes the menu. |
 | Reorder favorites | Long-press a favorite, drag it up or down, then release to save. Hold near the top or bottom edge to scroll longer lists. Back cancels a drag; accessibility actions can move favorites up or down without dragging. |
 | Search | Tap the magnifying glass in all apps. Back or the close arrow returns to the previous view; Back may first dismiss the keyboard. |
 | Open settings | Use the gear at the bottom of the rail to jump to the launcher tools, then tap **Index Launcher settings**. The gear does not open settings directly. |

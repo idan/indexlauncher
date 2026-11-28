@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -32,6 +33,7 @@ internal class FavoriteReorderState(val listState: LazyListState) {
     private var top by mutableFloatStateOf(0f)
     private var height = 0
     private var fingerY by mutableFloatStateOf(0f)
+    private var autoScrollEnabled by mutableStateOf(false)
 
     fun start(ids: List<String>, id: String, y: Float): Boolean {
         val item = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == id } ?: return false
@@ -39,11 +41,13 @@ internal class FavoriteReorderState(val listState: LazyListState) {
         top = item.offset.toFloat()
         height = item.size
         fingerY = y
+        autoScrollEnabled = false
         draggedId = id
         return true
     }
 
-    fun dragBy(deltaY: Float) {
+    fun dragBy(deltaY: Float, allowAutoScroll: Boolean) {
+        autoScrollEnabled = autoScrollEnabled || allowAutoScroll
         top += deltaY
         fingerY += deltaY
         updateTarget()
@@ -79,6 +83,8 @@ internal class FavoriteReorderState(val listState: LazyListState) {
     }
 
     fun scrollSpeed(edge: Float, maxSpeed: Float): Float {
+        // A stationary hold is opening a menu, even when the row is near a viewport edge.
+        if (!autoScrollEnabled) return 0f
         val ids = order ?: return 0f
         val index = ids.indexOf(draggedId)
         val layout = listState.layoutInfo
@@ -95,6 +101,7 @@ internal class FavoriteReorderState(val listState: LazyListState) {
         val result = order
         draggedId = null
         order = null
+        autoScrollEnabled = false
         return result
     }
 }
@@ -131,10 +138,12 @@ internal fun Modifier.reorderFavorites(
     rightInsetPx: Float,
     onStart: () -> Unit,
     onDrop: (List<String>) -> Unit,
+    onLongPress: (String) -> Unit = {},
 ): Modifier {
     val currentIds by rememberUpdatedState(ids)
     val start by rememberUpdatedState(onStart)
     val drop by rememberUpdatedState(onDrop)
+    val longClick by rememberUpdatedState(onLongPress)
     return pointerInput(state, ids, enabled, leftInsetPx, rightInsetPx) {
         if (!enabled) return@pointerInput
         awaitEachGesture {
@@ -149,6 +158,8 @@ internal fun Modifier.reorderFavorites(
             start()
             try {
                 var completed = false
+                var movement = Offset.Zero
+                var movedBeyondSlop = false
                 while (true) {
                     // Claim moves and the final up before row clicks/swipes or ancestor scrolling.
                     val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -159,10 +170,18 @@ internal fun Modifier.reorderFavorites(
                         completed = true
                         break
                     }
-                    state.dragBy(change.positionChange().y)
+                    val delta = change.positionChange()
+                    movement += delta
+                    if (movement.getDistance() > viewConfiguration.touchSlop) movedBeyondSlop = true
+                    state.dragBy(delta.y, allowAutoScroll = movedBeyondSlop)
                     change.consume()
                 }
-                if (completed) state.finish()?.let(drop)
+                if (completed) {
+                    state.finish()?.let { order ->
+                        if (movedBeyondSlop || order != currentIds) drop(order)
+                        else longClick(item.key as String)
+                    }
+                }
             } finally {
                 state.finish()
             }

@@ -6,7 +6,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
@@ -106,6 +106,9 @@ fun AppRow(
     itemSpacing: ItemSpacing = ItemSpacing.Default,
     accessibilityActions: List<CustomAccessibilityAction> = emptyList(),
     getCachedIcon: (AppEntry, Int, IconShape) -> Bitmap? = { _, _, _ -> null },
+    menuState: AppMenuState? = null,
+    menuActions: AppMenuActions = AppMenuActions.None,
+    handleTouchLongPress: Boolean = true,
 ) {
     val rowHeight = itemSpacing.rowHeightDp.dp
     val bitmap = rememberAppIcon(app, catalogVersion, iconShape, getCachedIcon, loadIcon)
@@ -131,6 +134,11 @@ fun AppRow(
     val reveal by rememberUpdatedState(onReveal)
     val toggle by rememberUpdatedState(onToggleFavorite)
     val actionLabel = stringResource(if (isFavorite) R.string.remove_favorite else R.string.add_favorite)
+    val menuLabel = stringResource(R.string.show_app_actions)
+    val openMenu: () -> Unit = {
+        onReveal(null)
+        menuState?.open(app)
+    }
     val workDescription = if (app.profileSerial != null) {
         stringResource(R.string.work_app_description, app.label)
     } else null
@@ -207,7 +215,11 @@ fun AppRow(
                         }
                     }
                 }
-                .clickable { if (isOpen) onReveal(null) else onClick(app) }
+                .combinedClickable(
+                    onClick = { if (isOpen) onReveal(null) else onClick(app) },
+                    onLongClickLabel = menuLabel,
+                    onLongClick = if (menuState != null && handleTouchLongPress) openMenu else null,
+                )
                 .semantics {
                     if (workDescription != null) contentDescription = workDescription
                     // The action is available to accessibility users without requiring a swipe.
@@ -215,7 +227,10 @@ fun AppRow(
                         toggle(app.id)
                         reveal(null)
                         true
-                    }) + accessibilityActions
+                    }) + (if (menuState != null) listOf(CustomAccessibilityAction(menuLabel) {
+                        openMenu()
+                        true
+                    }) else emptyList()) + accessibilityActions
                 }
                 .padding(horizontal = 24.dp, vertical = itemSpacing.paddingDp.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -241,5 +256,6 @@ fun AppRow(
             Spacer(Modifier.width(16.dp))
             Text(app.label, style = labelStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        if (menuState != null) AppShortcutMenu(app, menuState, menuActions)
     }
 }

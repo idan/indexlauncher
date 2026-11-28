@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.indexlauncher.R
+import app.indexlauncher.data.AppShortcut
+import app.indexlauncher.data.AppShortcuts
 import app.indexlauncher.data.FavoritesRepository
 import app.indexlauncher.model.AppEntry
 import app.indexlauncher.model.HomePage
@@ -58,6 +60,40 @@ class FavoriteReorderingTest {
         assertEquals(0, launches)
         assertEquals(2, drops)
         compose.onNodeWithText("Widget page").assertDoesNotExist()
+        compose.onNodeWithText(compose.activity.getString(R.string.app_info)).assertDoesNotExist()
+    }
+
+    @Test fun holdAndReleaseOpensMenuAndBackKeepsFavorites() {
+        showHome(appMenuActions = AppMenuActions(loadShortcuts = {
+            AppShortcuts(listOf(AppShortcut("compose", "Compose message")))
+        }))
+        compose.onNodeWithText("Favorite 0").performTouchInput {
+            down(center)
+            advanceEventTime(650)
+            up()
+        }
+        compose.onNodeWithText("Compose message").assertExists()
+        compose.onNodeWithText(compose.activity.getString(R.string.app_info)).assertExists()
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithText("Compose message").assertDoesNotExist()
+        compose.onNodeWithText("Favorite 0").assertExists()
+        assertEquals(0, launches)
+        assertEquals(0, drops)
+    }
+
+    @Test fun allAppsLongPressUsesTheSameMenuWithoutReordering() {
+        var selected: AppEntry? = null
+        val apps = showHome(appMenuActions = AppMenuActions(onAppInfoClick = { selected = it }))
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.jump_to_letter, "F")).performClick()
+        compose.onNodeWithText("Favorite 0").performTouchInput {
+            down(center)
+            advanceEventTime(650)
+            up()
+        }
+        compose.onNodeWithText(compose.activity.getString(R.string.app_info)).performClick()
+        assertEquals(apps[0], selected)
+        assertEquals(0, launches)
+        assertEquals(0, drops)
     }
 
     @Test fun canceledDragAndLongPressWithoutMovingDoNotSaveOrLaunch() {
@@ -131,6 +167,25 @@ class FavoriteReorderingTest {
         assertEquals(0, drops)
         assertEquals(0, launches)
         assertAbove("Favorite 0", "Favorite 1")
+    }
+
+    @Test fun stationaryHoldAtAnEdgeOpensMenuWithoutAutoScrollingOrSaving() {
+        val apps = showHome(count = 40)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Favorite 39"))
+        val start = compose.onNodeWithText("Favorite 39").fetchSemanticsNode().boundsInRoot.center
+        compose.mainClock.autoAdvance = false
+        compose.onRoot().performTouchInput {
+            down(start)
+            advanceEventTime(650)
+        }
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.onRoot().performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onNodeWithText(compose.activity.getString(R.string.app_info)).assertExists()
+        assertEquals(apps.map { it.id }, ids)
+        assertEquals(0, drops)
+        assertEquals(0, launches)
     }
 
     @Test fun holdingAtTopEdgeScrollsToEarlierOffscreenFavorites() {
@@ -222,6 +277,7 @@ class FavoriteReorderingTest {
         widgets: Boolean = false,
         rtl: Boolean = false,
         spacing: ItemSpacing = ItemSpacing.Default,
+        appMenuActions: AppMenuActions = AppMenuActions.None,
     ): List<AppEntry> {
         val apps = List(count) { AppEntry("test.app$it", "Main", "Favorite $it") }
         ids = apps.map { it.id }
@@ -251,6 +307,7 @@ class FavoriteReorderingTest {
                                 onToggleFavorite = { id -> ids = ids.filterNot { it == id } },
                                 onReorderFavorites = { ids = it; drops++ },
                                 onAppClick = { launches++ },
+                                appMenuActions = appMenuActions,
                                 onOpenSettings = {},
                                 onLoadIcon = { _, _, _ -> null },
                                 iconShape = IconShape.DeviceDefault,

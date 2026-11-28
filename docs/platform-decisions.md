@@ -11,8 +11,15 @@ This document separates **implemented decisions** from **planned features**. [La
 - The Gradle wrapper selects a JDK 25 daemon through `gradle/gradle-daemon-jvm.properties`; Java source/target compatibility is 17. These are separate settings, not interchangeable build requirements.
 - The manifest declares HOME/DEFAULT and LAUNCHER entry points, a non-exported settings activity, and narrow package queries for launchable activities **and widget providers** (`APPWIDGET_UPDATE`). No `QUERY_ALL_PACKAGES` permission. Backup is disabled in the manifest.
 - `InstalledAppsRepository` uses `LauncherApps` for the current user and accessible **managed profiles**, excluding paused profiles and other profile types. Work icons are badged. Launch targets, favorites, search rows, and icon-cache keys distinguish profiles; current-user component IDs retain their old format for saved favorites.
-- Package/profile availability callbacks and activity resume refresh the app and gallery catalogs. Saved favorites remain ordered and survive temporary app/profile unavailability. This is **not** private-space support.
+- Package/profile availability and shortcut-change callbacks, plus activity resume, refresh the app and gallery catalogs. Saved favorites remain ordered and survive temporary app/profile unavailability. This is **not** private-space support.
 - ICU `Any-Latin; Latin-ASCII` supplies non-Latin index keys without changing displayed names. A distinct label from the same activity's English-configured resources is an optional search alias, or an index fallback if romanization has no Latin initial. It is not guaranteed to be an English translation. Managed-profile resource loading still needs device validation.
+
+### App shortcuts and system app info (implemented)
+
+- Use public `LauncherApps` shortcut APIs (available since API 25, below the app's API 35 floor), not arbitrary intent enumeration. Query enabled manifest/dynamic shortcuts belonging to the selected launcher activity; retain all published matches, ordered manifest-first and then by rank. Shortcut icons and results are menu-local, off-main-thread, and never persisted.
+- Shortcut querying/launching requires `hasShortcutHostPermission()`, normally granted to the default Home launcher. Do not request extra package or shortcut permissions; explain missing access while keeping App info usable. Open system details with `startAppDetailsActivity()` so duplicate personal/work installs target the correct user.
+- In favorites, hold-and-release opens the popover, while hold-and-drag retains reorder/edge scrolling. All apps/search open the menu on long press. Preserve left-swipe favorite actions, vertical scrolling, rightward paging, and accessibility equivalents. No shortcut pinning or cache migration is introduced. Missing apps/profiles, unavailable shortcut icons, and changed Home roles degrade to fallback artwork/messages or failure toasts.
+- Device validation of role changes, actual provider shortcuts, managed profiles, gesture arbitration, and TalkBack remains in [TODO](../TODO.md).
 
 ### Private space (planned)
 
@@ -49,7 +56,7 @@ Reference: [Adaptive icon design and masks](https://developer.android.com/develo
 - Favorite toggling and long-press drag reordering are implemented, with persistent order, edge auto-scroll, and accessible Move up/down actions. Canceled drags do not write the preview. Preserve the ordered representation rather than replacing it with a set, keep unavailable favorites in their saved slots, and keep personal/work installations distinct.
 - The shared two-column widget flow, Edit mode, app-grouped gallery, and home widgets above favorites are implemented. Sizing contracts and actual gaps are in [widget design](widgets-design.md). Work-provider enumeration does not bypass administrator allowlisting, and managed-profile hosting still needs device validation.
 - Page counts are finite and left-only. Reducing the count retains hidden widgets; do not introduce wrapping. Wide windows pin apps on the physical right, with independently paged widgets on the left. Jetpack WindowManager supplies fold/hinge bounds; available pane space and font scale decide whether two panes fit. The `home` key remains independent of widget page count. Old right-side workspace data is intentionally not migrated.
-- **Longer-term ideas, not current release commitments:** app shortcuts/intents in the revealed row action area, advanced search beyond app-name aliases, widget drag-to-reorder, and per-app icon overrides. The star is the only implemented row action. Any new row action must preserve vertical scrolling, rightward paging from apps, and accessibility equivalents.
+- **Longer-term ideas, not current release commitments:** advanced search beyond app-name aliases, widget drag-to-reorder, and per-app icon overrides. The star remains the only swipe-revealed row action; shortcuts and system App info use a long-press popover instead. Any new row action must preserve vertical scrolling, rightward paging from apps, and accessibility equivalents.
 
 ## Validation policy
 

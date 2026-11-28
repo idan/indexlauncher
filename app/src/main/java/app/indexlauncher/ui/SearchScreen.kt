@@ -56,9 +56,14 @@ fun SearchScreen(
     active: Boolean = true,
     itemSpacing: ItemSpacing = ItemSpacing.Default,
     getCachedIcon: (AppEntry, Int, IconShape) -> Bitmap? = { _, _, _ -> null },
+    appMenuActions: AppMenuActions = AppMenuActions.None,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var openRowId by remember { mutableStateOf<String?>(null) }
+    val appMenuState = remember { AppMenuState() }
+    LaunchedEffect(active, catalogVersion, query) {
+        appMenuState.dismiss()
+    }
     val results = remember(apps, query) { searchApps(apps, query) }
     val listState = rememberLazyListState()
     val focusRequester = remember { FocusRequester() }
@@ -132,6 +137,8 @@ fun SearchScreen(
                     onReveal = { openRowId = it },
                     onToggleFavorite = onToggleFavorite,
                     onClick = onAppClick,
+                    menuState = appMenuState,
+                    menuActions = appMenuActions,
                 )
             }
         }
