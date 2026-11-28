@@ -18,6 +18,8 @@ import app.indexlauncher.data.shortcutAppEntry
 import app.indexlauncher.ui.PinShortcutConfirmation
 import app.indexlauncher.ui.theme.IndexLauncherSettingsTheme
 
+private const val TAG = "PinShortcut"
+
 /** Only the system can deliver pin requests (the manifest requires BIND_APPWIDGET). */
 class PinShortcutActivity : ComponentActivity() {
     private val launcherApps by lazy { getSystemService(LauncherApps::class.java) }
@@ -30,24 +32,40 @@ class PinShortcutActivity : ComponentActivity() {
             finish()
             return
         }
-        val request = try {
-            if (intent.action == LauncherApps.ACTION_CONFIRM_PIN_SHORTCUT) launcherApps.getPinItemRequest(intent) else null
-        } catch (e: RuntimeException) {
-            null
-        }
-        val shortcut = try {
-            request?.takeIf { it.requestType == LauncherApps.PinItemRequest.REQUEST_TYPE_SHORTCUT && it.isValid }
-                ?.shortcutInfo
-        } catch (e: RuntimeException) {
-            null
-        }
-        if (request == null || shortcut == null || !canPin(shortcut.userHandle)) {
-            finish()
+        if (intent.action != LauncherApps.ACTION_CONFIRM_PIN_SHORTCUT) {
+            reject("Unexpected confirmation action")
             return
         }
-        val serial = if (shortcut.userHandle == Process.myUserHandle()) null
-            else userManager.getSerialNumberForUser(shortcut.userHandle).takeIf { it >= 0L }
-                ?: run { finish(); return }
+        val request = try {
+            launcherApps.getPinItemRequest(intent)
+        } catch (e: RuntimeException) {
+            reject("Cannot read system pin request", e)
+            return
+        }
+        if (request == null || request.requestType != LauncherApps.PinItemRequest.REQUEST_TYPE_SHORTCUT) {
+            reject("Missing shortcut pin request")
+            return
+        }
+        val shortcut = try {
+            if (!request.isValid) {
+                reject("Shortcut pin request is no longer valid")
+                return
+            }
+            request.shortcutInfo
+        } catch (e: RuntimeException) {
+            reject("Cannot read requested shortcut", e)
+            return
+        }
+        if (shortcut == null || !canPin(shortcut.userHandle)) {
+            reject("Requested shortcut or launcher profile is unavailable")
+            return
+        }
+        val serial = if (shortcut.userHandle == Process.myUserHandle()) {
+            null
+        } else {
+            userManager.getSerialNumberForUser(shortcut.userHandle).takeIf { it >= 0L }
+                ?: run { reject("Shortcut profile has no serial number"); return }
+        }
         val entry = shortcutAppEntry(shortcut, serial)
         val names = ShortcutNamesRepository(applicationContext)
         val initialName = names.getName(entry.id) ?: entry.label
@@ -65,7 +83,7 @@ class PinShortcutActivity : ComponentActivity() {
                             val accepted = try {
                                 canPin(shortcut.userHandle) && request.isValid && request.accept()
                             } catch (e: RuntimeException) {
-                                Log.w("PinShortcut", "Could not accept shortcut", e)
+                                Log.w(TAG, "Could not accept shortcut", e)
                                 false
                             }
                             if (accepted) {
@@ -86,9 +104,26 @@ class PinShortcutActivity : ComponentActivity() {
     }
 
     private fun canPin(user: UserHandle): Boolean = try {
-        launcherApps.hasShortcutHostPermission() && isAvailableLauncherProfile(launcherApps, userManager, user)
+        when {
+            !launcherApps.hasShortcutHostPermission() -> {
+                Log.w(TAG, "Launcher no longer has shortcut host permission")
+                false
+            }
+            !isAvailableLauncherProfile(launcherApps, userManager, user) -> {
+                Log.w(TAG, "Shortcut profile is unavailable")
+                false
+            }
+            else -> true
+        }
     } catch (e: RuntimeException) {
+        Log.w(TAG, "Cannot check shortcut host/profile access", e)
         false
+    }
+
+    private fun reject(reason: String, error: RuntimeException? = null) {
+        Log.w(TAG, reason, error)
+        Toast.makeText(this, R.string.pin_shortcut_error, Toast.LENGTH_LONG).show()
+        finish()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

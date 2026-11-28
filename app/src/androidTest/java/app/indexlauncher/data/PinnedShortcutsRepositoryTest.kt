@@ -11,6 +11,7 @@ import app.indexlauncher.PinShortcutActivity
 import app.indexlauncher.model.AppEntry
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,6 +25,8 @@ class PinnedShortcutsRepositoryTest {
         val info = context.packageManager.getActivityInfo(component, PackageManager.ComponentInfoFlags.of(0))
         assertTrue(info.exported)
         assertEquals("android.permission.BIND_APPWIDGET", info.permission)
+        // System pin requests use NEW_TASK | CLEAR_TASK and must never reuse the Home task.
+        assertNull(info.taskAffinity)
         val handlers = context.packageManager.queryIntentActivities(
             Intent(LauncherApps.ACTION_CONFIRM_PIN_SHORTCUT).setPackage(context.packageName),
             PackageManager.ResolveInfoFlags.of(0),
