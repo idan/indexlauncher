@@ -86,7 +86,7 @@ With an emulator or device connected, run the gesture, rail-haptic, adaptive-pan
 
 ### Download a CI build
 
-Every push to `main` runs unit tests and lint, builds a signed debug APK with [GitHub Actions](https://github.com/idan/indexlauncher/actions/workflows/build-apk.yml), and publishes a [GitHub prerelease](https://github.com/idan/indexlauncher/releases). Download `app-debug.apk` directly from a release's assets. You can also start a new build using **Run workflow** with the `main` branch selected; other branches do not sign or publish builds.
+Every push to `main` runs unit tests and lint, builds a signed debug APK with [GitHub Actions](https://github.com/idan/indexlauncher/actions/workflows/build-apk.yml), and publishes a [GitHub prerelease](https://github.com/idan/indexlauncher/releases). Download `app-debug.apk` directly from a release's assets. Each release description lists commit subjects since the previous published release or prerelease (the full history for the first release), below its Android version code. You can also start a new build using **Run workflow** with the `main` branch selected; other branches do not sign or publish builds.
 
 Build **N** uses the workflow run number as its Android `versionCode`, the version name `0.1.0-dev.N+<short-commit>`, and the tag `dev-N`. A new workflow run gets a higher number even when building the same commit; retrying an existing run keeps its number. This counter belongs to this workflow, not the whole repository: replacing the workflow requires preserving increasing version codes, for example with an offset.
 

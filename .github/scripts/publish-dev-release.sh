@@ -28,6 +28,15 @@ if release=$(gh release view "$tag" --json isDraft,targetCommitish,assets); then
     exit 0
   fi
 else
+  # Include every commit since the previous published release (including prereleases).
+  # With no previous release, include the full history up to this build.
+  previous_tag=$(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // empty')
+  commit_range="$GITHUB_SHA"
+  if [[ -n "$previous_tag" ]]; then
+    commit_range="${previous_tag}..${GITHUB_SHA}"
+  fi
+  commits=$(git log --format='- %s' "$commit_range" --)
+
   # Keep incomplete uploads private. A retry can resume this draft safely.
   gh release create "$tag" \
     --draft \
@@ -35,15 +44,11 @@ else
     --latest=false \
     --title "Development build ${GITHUB_RUN_NUMBER}" \
     --target "$GITHUB_SHA" \
-    --notes "Development debug APK built from commit ${GITHUB_SHA}.
+    --notes "Android version code: ${GITHUB_RUN_NUMBER}.
 
-Android version code: ${GITHUB_RUN_NUMBER}.
-Package: app.indexlauncher.debug. Signed with the persistent development key.
+## Commits
 
-Install app-debug.apk to update an existing development-key-signed build in place.
-Older runner-signed or locally signed builds require uninstalling first, which deletes app data.
-
-Promoting this prerelease changes its GitHub release status only; it remains a debug APK."
+${commits}"
 fi
 
 # Only unpublished drafts may have their asset replaced on a retry.
