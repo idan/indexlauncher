@@ -1,3 +1,11 @@
+@font-face {
+	font-family: 'Allo';
+	src: url('./lib/assets/fonts/AlloVariable.woff2') format('woff2');
+	font-weight: 100 900;
+	font-style: normal;
+	font-display: swap;
+}
+
 :root {
 	--bg: #fbfaf8;
 	--ink: #1b1922;
@@ -10,8 +18,11 @@
 	--measure: 72rem;
 
 	color-scheme: light dark;
-	font-family: 'Nunito Variable', ui-rounded, system-ui, sans-serif;
+	--font-roundness: 50;
+	font-family: 'Allo', system-ui, sans-serif;
 	font-optical-sizing: auto;
+	font-variation-settings: 'ROND' var(--font-roundness);
+	font-synthesis: none;
 	background: var(--bg);
 	color: var(--ink);
 	-webkit-font-smoothing: antialiased;
@@ -39,6 +50,14 @@ body {
 	margin: 0;
 	font-size: 1.0625rem;
 	line-height: 1.55;
+}
+
+button,
+input,
+select,
+textarea {
+	font: inherit;
+	font-variation-settings: inherit;
 }
 
 h1,

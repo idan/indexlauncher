@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.indexlauncher.data.IconShapeRepository
 import app.indexlauncher.data.ItemSpacingRepository
 import app.indexlauncher.data.PageSettingsRepository
+import app.indexlauncher.data.TypographySettingsRepository
 import app.indexlauncher.data.WidgetSpacingRepository
 import app.indexlauncher.ui.SettingsScreen
 import app.indexlauncher.ui.theme.IndexLauncherSettingsTheme
@@ -21,12 +22,14 @@ class SettingsActivity : ComponentActivity() {
     private val iconShapes by lazy { IconShapeRepository(applicationContext) }
     private val itemSpacing by lazy { ItemSpacingRepository(applicationContext) }
     private val widgetSpacing by lazy { WidgetSpacingRepository(applicationContext) }
+    private val typography by lazy { TypographySettingsRepository(applicationContext) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            IndexLauncherSettingsTheme {
+            val typeSettings = typography.settings.collectAsStateWithLifecycle().value
+            IndexLauncherSettingsTheme(typeSettings) {
                 val counts = pageSettings.counts.collectAsStateWithLifecycle().value
                 val iconShape = iconShapes.shape.collectAsStateWithLifecycle().value
                 SettingsScreen(
@@ -36,6 +39,9 @@ class SettingsActivity : ComponentActivity() {
                     onItemSpacingChange = itemSpacing::setSpacing,
                     widgetSpacing = widgetSpacing.spacing.collectAsStateWithLifecycle().value,
                     onWidgetSpacingChange = widgetSpacing::setSpacing,
+                    typographySettings = typeSettings,
+                    onTypographyChange = typography::setSettings,
+                    onTypographyChangeFinished = typography::flush,
                     onIconShapeChange = iconShapes::setShape,
                     onLeftCountChange = pageSettings::setLeft,
                     onChooseWallpaper = ::chooseWallpaper,
@@ -55,6 +61,12 @@ class SettingsActivity : ComponentActivity() {
         iconShapes.refresh()
         itemSpacing.refresh()
         widgetSpacing.refresh()
+        typography.refresh()
+    }
+
+    override fun onStop() {
+        typography.flush()
+        super.onStop()
     }
 
     private fun chooseWallpaper() {

@@ -79,10 +79,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import app.indexlauncher.ui.theme.LocalAlphabetBubbleStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import app.indexlauncher.R
 import app.indexlauncher.model.AppEntry
@@ -536,8 +535,7 @@ fun LauncherScreen(
                     is AlphabetRailTarget.Section -> Text(
                         target.letter.toString(),
                         color = Color.White,
-                        fontSize = 36.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = LocalAlphabetBubbleStyle.current,
                     )
                     AlphabetRailTarget.Settings -> Icon(
                         painterResource(R.drawable.ic_settings_outline),

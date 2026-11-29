@@ -43,6 +43,8 @@ Completed work is recorded here; pending work lives in [TODO.md](TODO.md). This 
 
 ### Appearance and project setup
 
+- Bundled Allo 1.1.1 across launcher-owned text, the self-hosted website, and regenerated A/Z icon outlines. Added shared live typography settings for base weight (preserving role emphasis), roundness, automatic/manual optical size, reset, and accessible font credits/license. Automatic optical sizing follows nonlinear Android font scaling; non-Latin labels retain platform fallback, provider widgets/system UI remain unchanged, and icon artwork uses a fixed preset. Pinned binaries, hashes, and OFL notices ship with both distributions. All 83 JVM tests, debug app/test APK builds, lint, website checks, and root/subpath web builds pass. Chrome confirms a single local font request, responsive rendering, and a working subpath license URL; Android instrumentation/device validation remains pending because the local emulator cannot access KVM.
+
 - Replaced the layered launcher icon with an “↓ A Z” mark: Nunito ExtraBold letters as outlines beside an arrow that fades in from the top edge, on the same purple gradient. `design/icon/build.mjs` generates the adaptive-icon layers and the website icon from one set of parameters.
 - Added persistent development signing and workflow-run-number versions for CI APKs, with automatic GitHub prereleases, retry-safe draft uploads, and preservation of published/promoted builds. Local builds retain their default debug signing and version unless explicitly configured.
 - Added saved widget-spacing controls for outside padding and independent row/column gaps (0–40 dp), shared by home widgets and left-side widget pages without changing provider-internal padding.

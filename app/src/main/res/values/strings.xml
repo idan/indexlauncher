@@ -28,6 +28,22 @@
     <string name="icon_shape_circle">Circle</string>
     <string name="icon_shape_rounded_square">Rounded square</string>
     <string name="icon_shape_squircle">Squircle</string>
+    <string name="typography_title">Typography</string>
+    <string name="typography_description">Allo throughout Index Launcher. Other scripts use system fallback fonts; widget contents and system UI keep their own fonts.</string>
+    <string name="typography_weight">Base weight</string>
+    <string name="typography_weight_hint">Headings and app names keep their relative emphasis. 400 is the regular base weight.</string>
+    <string name="typography_roundness">Roundness</string>
+    <string name="typography_roundness_hint">0 Sharp · 50 Friendly · 100 Round</string>
+    <string name="typography_optical_auto">Automatic optical size</string>
+    <string name="typography_optical_size">Optical size</string>
+    <string name="typography_optical_hint">Adjusts letter design and spacing, not text size. Automatic follows each text size; manual ranges from 9 Small through 14 Text to 32 Display.</string>
+    <string name="typography_axis_value">%1$s: %2$d</string>
+    <string name="typography_reset">Reset typography</string>
+    <string name="typography_credit">Allo by Josh Puckett</string>
+    <string name="typography_license">Font license</string>
+    <string name="typography_preview_index" translatable="false">A B C D E F G H I J K L M N O P Q R S T U V W X Y Z #</string>
+    <string name="typography_preview_apps" translatable="false">Calendar · Maps · Photos</string>
+    <string name="typography_preview_characters" translatable="false">Aa Rr · Il1 0O · 0123456789 · é ñ ø ß</string>
     <string name="item_spacing_title">Item spacing</string>
     <string name="item_spacing_description">Adjust vertical padding in favorites, all apps, and search results.</string>
     <string name="item_spacing_value">%1$d dp above and below each item</string>

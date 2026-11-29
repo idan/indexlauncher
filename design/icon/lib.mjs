@@ -3,7 +3,6 @@
 // Everything is laid out on Android's 108×108dp adaptive-icon canvas. Launchers show the
 // central 72dp (18–90) through their mask, and nothing inside the 66dp circle is ever cropped.
 
-const CAP_HEIGHT = 705; // Nunito's cap height in font units
 const INK = '#F8F7FF';
 
 const r = (n) => Math.round(n * 100) / 100;
@@ -13,11 +12,11 @@ const alphaHex = (o) => Math.round(o * 255).toString(16).padStart(2, '0').toUppe
 /** Places the ↓ A/Z mark for a parameter set. See ICON in build.mjs for what each one means. */
 export function layout(font, p) {
 	const H = p.markHeight;
-	const v = font.getVariation({ wght: p.weight });
+	const v = font.getVariation({ wght: p.weight, ROND: p.roundness, opsz: p.opticalSize });
 	const [A, Z, I] = 'AZI'.split('').map((ch) => v.glyphsForString(ch)[0]);
 
 	const capH = H * p.capRatio;
-	const s = capH / CAP_HEIGHT;
+	const s = capH / (A.bbox.maxY - A.bbox.minY);
 	const stroke = (I.bbox.maxX - I.bbox.minX) * s; // the arrow matches the letters' stems
 	const reach = H * p.headRatio; // each arrowhead arm's horizontal (and vertical) reach
 	const gap = H * p.gapRatio;
@@ -144,7 +143,7 @@ ${GENERATED}
                 android:endColor="#${alphaHex(L.arrow.to)}${INK.slice(1)}" />
         </aapt:attr>
     </path>
-    <!-- Nunito ${L.weight} "A" and "Z", converted to outlines. -->
+    <!-- Allo ${L.weight}, ROND ${L.roundness}, opsz ${L.opticalSize}: "A" and "Z" outlines. -->
     <path
         android:fillColor="${INK}"
         android:pathData="${L.a}" />
@@ -191,7 +190,8 @@ export function previewHtml(designs, gradient) {
 <meta charset="utf-8">
 <title>Index Launcher icon preview</title>
 <style>
-	body { margin: 0; padding: 40px 48px; background: #fbfaf8; color: #1b1922; font: 15px/1.4 Nunito, system-ui, sans-serif; }
+	@font-face { font-family: Allo; src: url('../../app/src/main/res/font/allo_variable.ttf') format('truetype'); font-weight: 100 900; font-display: swap; }
+	body { margin: 0; padding: 40px 48px; background: #fbfaf8; color: #1b1922; font: 15px/1.4 Allo, system-ui, sans-serif; font-variation-settings: 'ROND' 50; font-optical-sizing: auto; }
 	h1 { margin: 0 0 28px; font-size: 22px; }
 	h2 { margin: 0 0 14px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #6c6977; }
 	section { margin-bottom: 36px; }

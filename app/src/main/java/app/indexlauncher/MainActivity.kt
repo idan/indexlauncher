@@ -49,6 +49,7 @@ import app.indexlauncher.data.PinnedShortcutsRepository
 import app.indexlauncher.data.WidgetCatalogRepository
 import app.indexlauncher.data.WidgetPlacementRepository
 import app.indexlauncher.data.WidgetProvider
+import app.indexlauncher.data.TypographySettingsRepository
 import app.indexlauncher.data.WidgetSpacingRepository
 import app.indexlauncher.data.userHandle
 import app.indexlauncher.model.AppEntry
@@ -95,6 +96,7 @@ class MainActivity : ComponentActivity() {
     private val iconShapes by lazy { IconShapeRepository(applicationContext) }
     private val itemSpacing by lazy { ItemSpacingRepository(applicationContext) }
     private val widgetSpacing by lazy { WidgetSpacingRepository(applicationContext) }
+    private val typography by lazy { TypographySettingsRepository(applicationContext) }
     private val widgetPlacements by lazy { WidgetPlacementRepository(applicationContext) }
     private val widgetCatalog by lazy { WidgetCatalogRepository(applicationContext) }
     private val favorites by lazy { FavoritesRepository(applicationContext) }
@@ -164,7 +166,8 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         setContent {
-            IndexLauncherTheme {
+            val typeSettings = typography.settings.collectAsStateWithLifecycle().value
+            IndexLauncherTheme(typeSettings) {
                 val foldingFeatures = remember {
                     WindowInfoTracker.getOrCreate(this@MainActivity).windowLayoutInfo(this@MainActivity)
                         .map { it.displayFeatures.filterIsInstance<FoldingFeature>() }
@@ -312,6 +315,7 @@ class MainActivity : ComponentActivity() {
         iconShapes.refresh()
         itemSpacing.refresh()
         widgetSpacing.refresh()
+        typography.refresh()
         widgetPlacements.refresh()
         favorites.refresh()
         viewModel.refreshApps()

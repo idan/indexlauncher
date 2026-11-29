@@ -5,7 +5,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -14,10 +13,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import app.indexlauncher.model.TypographySettings
 
 // White-on-dark controls remain legible over both light and dark wallpapers.
 private val WallpaperColors = darkColorScheme(
@@ -40,25 +38,35 @@ private val ExpressiveShapes = Shapes(
     extraLarge = RoundedCornerShape(32.dp),
 )
 
-private val ExpressiveTypography = Typography(
-    headlineSmall = TextStyle(fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold),
-    titleLarge = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
-    titleMedium = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium),
-)
-
 @Composable
-fun IndexLauncherTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = WallpaperColors, shapes = ExpressiveShapes, typography = ExpressiveTypography) {
-        CompositionLocalProvider(LocalContentColor provides WallpaperColors.onBackground, content = content)
+fun IndexLauncherTheme(
+    typographySettings: TypographySettings = TypographySettings.Default,
+    content: @Composable () -> Unit,
+) {
+    val density = LocalDensity.current
+    val typography = remember(typographySettings, density) { alloTypography(typographySettings, density) }
+    MaterialTheme(colorScheme = WallpaperColors, shapes = ExpressiveShapes, typography = typography.material) {
+        CompositionLocalProvider(
+            LocalContentColor provides WallpaperColors.onBackground,
+            LocalAlphabetBubbleStyle provides typography.alphabetBubble,
+            content = content,
+        )
     }
 }
 
 @Composable
-fun IndexLauncherSettingsTheme(content: @Composable () -> Unit) {
+fun IndexLauncherSettingsTheme(
+    typographySettings: TypographySettings = TypographySettings.Default,
+    content: @Composable () -> Unit,
+) {
     val context = LocalContext.current
     val dark = isSystemInDarkTheme()
     val colors = remember(context, dark) {
         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     }
-    MaterialTheme(colorScheme = colors, shapes = ExpressiveShapes, typography = ExpressiveTypography, content = content)
+    val density = LocalDensity.current
+    val typography = remember(typographySettings, density) { alloTypography(typographySettings, density) }
+    MaterialTheme(colorScheme = colors, shapes = ExpressiveShapes, typography = typography.material) {
+        CompositionLocalProvider(LocalAlphabetBubbleStyle provides typography.alphabetBubble, content = content)
+    }
 }

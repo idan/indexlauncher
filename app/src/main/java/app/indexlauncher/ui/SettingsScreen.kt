@@ -42,6 +42,7 @@ import app.indexlauncher.model.IconShape
 import app.indexlauncher.model.ItemSpacing
 import app.indexlauncher.model.MAX_WIDGET_PAGES
 import app.indexlauncher.model.PageCounts
+import app.indexlauncher.model.TypographySettings
 import app.indexlauncher.model.WidgetSpacing
 import kotlin.math.roundToInt
 
@@ -59,6 +60,9 @@ fun SettingsScreen(
     onChooseWallpaper: () -> Unit,
     onBack: () -> Unit,
     onReorderPages: () -> Unit = {},
+    typographySettings: TypographySettings = TypographySettings.Default,
+    onTypographyChange: (TypographySettings) -> Unit = {},
+    onTypographyChangeFinished: () -> Unit = {},
 ) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -93,6 +97,7 @@ fun SettingsScreen(
             Text(stringResource(R.string.appearance_title), style = MaterialTheme.typography.headlineSmall)
             WallpaperCard(onChooseWallpaper)
             IconShapeCard(iconShape, onIconShapeChange)
+            TypographyCard(typographySettings, onTypographyChange, onTypographyChangeFinished)
             ItemSpacingCard(itemSpacing, onItemSpacingChange)
             WidgetSpacingCard(widgetSpacing, onWidgetSpacingChange)
             Text(stringResource(R.string.widget_screens_title), style = MaterialTheme.typography.headlineSmall)

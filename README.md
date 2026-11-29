@@ -24,6 +24,7 @@ _All the rest of the text is AI, but I think it's useful._
 - **Foldable-friendly Home.** Wide windows show widgets on the left while keeping your current favorites, all-apps, or search view on the right. Folding returns to the app screen; the widget pane remembers its page.
 - **An app-grouped widget gallery.** Browse providers and previews, including available work-profile widgets where administrator policy permits hosting.
 - **Personal and work apps.** Available work apps appear alongside personal apps with badged icons and separate favorites. Pausing a work profile hides its apps without forgetting those favorites.
+- **Adjustable typography.** Bundled [Allo by Josh Puckett](https://allo.joshpuckett.me/) throughout the launcher, website, and icon artwork. Tune base weight, roundness, and automatic/manual optical sizing with a live preview; other scripts retain system fallback fonts.
 - **Wallpaper-forward appearance.** Static and live system wallpaper show through Home and widget pages. All apps and search add contrast for readability. Choose Device default, Circle, Rounded square, or Squircle for adaptive app icons; legacy artwork stays intact.
 
 Index Launcher is in development and supports **Android 15+ (API 35)**. Private space and third-party icon packs are **not implemented**; see the [active backlog](TODO.md).
@@ -49,6 +50,8 @@ Index Launcher is in development and supports **Android 15+ (API 35)**. Private 
 In widget Edit mode, drag the bottom handle for height or the side handle for half/full width when supported. Arrow controls change order; the trash control asks before removing a widget. Done or Back locks the layout. Providers control their own contents, so giving a widget more space does not guarantee that it will reflow. Home widgets and favorites scroll together in one vertical list, and home widgets temporarily hide in all apps and search. Home widgets can extend beneath the scrub areas at either edge; touches starting there navigate the index instead of operating the widget.
 
 Page thumbnails show the top of each screen, with widget labels and an indicator for content below the viewport. They use your configured widgets, not gallery examples; previews are kept in memory only. Reordering preserves each page’s widgets, sizes, and scroll/edit state. Reducing the page count hides the outermost pages in your chosen order; adding them back restores them. In wide windows, the overview occupies only the widget pane.
+
+Under **Settings → Appearance → Typography**, adjust base weight (100–900 in steps of 10) and roundness (0–100). Headings and app names retain their relative emphasis. Optical size follows each text size by default, including Android font scaling; turn Automatic off to choose a fixed 9–32 design value. Optical size changes letter design/spacing, not text size. Defaults are base weight 400, roundness 50, and Automatic; **Reset typography** restores them. Changes preview live and persist across recreation. Provider widget contents and system UI keep their own fonts, and the app icon remains fixed artwork. The card also links the designer and displays the bundled font license.
 
 Under **Settings → Appearance → Item spacing**, adjust the vertical padding above and below app icons (4–28 dp, default 12 dp). The saved setting applies to favorites, all apps, and search; icons stay the same size and compact rows retain a 48 dp touch target.
 
@@ -128,4 +131,4 @@ The launcher does not yet check for or install updates itself. External tools tr
 
 ## License
 
-[MIT](LICENSE), copyright © 2026 Idan Gazit.
+[MIT](LICENSE), copyright © 2026 Idan Gazit, except for the bundled Allo font software, which remains under the [SIL Open Font License 1.1](fonts/OFL.txt). See [font provenance and checksums](fonts/README.md).

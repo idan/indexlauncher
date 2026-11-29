@@ -22,13 +22,13 @@ open preview.html
 
 To explore without changing the shipped icon, add entries to `CANDIDATES` in `build.mjs`. Each spreads `ICON` and overrides a few values, and appears as its own row in `preview.html`. Once you've picked one, copy its values into `ICON` and rebuild.
 
-The first build downloads Nunito's variable font from a pinned `google/fonts` commit into `.cache/` and checks its hash, so the letter outlines stay identical between builds.
+The build reads the vendored Allo 1.1.1 variable font from `app/src/main/res/font/allo_variable.ttf` and checks its hash, so the letter outlines stay identical between builds. No font download is needed. See [font provenance and license](../../fonts/README.md).
 
 ## The design
 
 A downward arrow beside a stacked "A" over "Z": an alphabetical list, read top to bottom.
 
-- **Letters:** Nunito ExtraBold (800), the website's typeface, converted to outlines so Android needs no font.
+- **Letters:** Allo ExtraBold (800), roundness 50 and optical size 32, converted to outlines. The icon is fixed artwork, independent of user typography settings. Glyph bounds, not a hard-coded font cap height, determine the scale.
 - **Arrow:** a round-capped stroke as thick as the letters' stems. It runs in from the top edge of the icon and fades from 15% opacity at the top of the visible area to 90% at its tip.
 - **Spacing:** the Z sits 3.5dp closer to the A than a plain stack would put it, the letter pair is centred vertically, and the arrow tip extends 3.5dp below the Z's baseline.
 - **Background:** the same `#8B5CF6` → `#3730A3` diagonal gradient as the original layered icon.

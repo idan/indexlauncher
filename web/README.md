@@ -9,7 +9,7 @@ A single static landing page built with [SvelteKit](https://svelte.dev/docs/kit)
 | Colors, type scale, and spacing tokens | `src/app.css` |
 | Site config, including the base path | `vite.config.ts` |
 
-Nunito is the only typeface. It is self-hosted from `@fontsource-variable/nunito` (the Google Fonts files, OFL-licensed), so visitors' browsers never contact Google.
+[Allo by Josh Puckett](https://allo.joshpuckett.me/) is the typeface, self-hosted from the pinned 1.1.1 release. Visitors’ browsers never contact a font service. Weight remains controlled by `font-weight`, optical sizing is automatic, and `--font-roundness` defaults to 50. The full variable WOFF2 retains all three axes; the smaller Friendly variant cannot change roundness. App preferences do not synchronize to the website. See [font provenance, checksums, and OFL license](../fonts/README.md); `static/fonts/OFL.txt` ships the copyright notices and license with the site.
 
 ## Develop
 

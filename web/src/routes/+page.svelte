@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Carousel, { type Reason } from '#lib/Carousel.svelte';
 	import icon from '#lib/assets/icon.svg';
+	import { asset } from '$app/paths';
 	import obtainiumIcon from '#lib/assets/obtainium.svg';
 
 	const repo = 'https://github.com/idan/indexlauncher';
@@ -128,6 +129,7 @@
 
 	<footer>
 		<p>Made by <a href="https://gazit.me">Idan Gazit</a>.</p>
+		<p>Set in <a href="https://allo.joshpuckett.me/">Allo by Josh Puckett</a>. <a href={asset('fonts/OFL.txt')}>Font license</a>.</p>
 	</footer>
 </div>
 

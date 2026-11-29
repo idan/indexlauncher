@@ -9,7 +9,7 @@
 //   design/icon/preview.html                              (not committed; open in a browser)
 
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as fontkit from 'fontkit';
@@ -23,7 +23,9 @@ const GRADIENT = ['#8B5CF6', '#3730A3'];
  * Lengths are dp on the 108dp adaptive-icon canvas; ratios are shares of markHeight.
  */
 export const ICON = {
-	weight: 800, // Nunito ExtraBold
+	weight: 800, // Allo ExtraBold; icon artwork does not follow user preferences
+	roundness: 50,
+	opticalSize: 32,
 	markHeight: 42, // top of the A to the Z's baseline, before the zLift/centerLetters/peek tweaks
 	capRatio: 0.39, // cap height of each letter
 	headRatio: 0.126, // how far each arrowhead arm reaches sideways (and up) from the tip
@@ -48,28 +50,20 @@ const CANDIDATES = [
 	//   arrow: { fromEdge: false, from: 0.3, to: 0.8 } },
 ];
 
-// Nunito variable font, pinned to a google/fonts commit so the outlines never shift.
-const FONT_URL =
-	'https://raw.githubusercontent.com/google/fonts/604936664fd62c14271209b51f98e7f495dd1a3e/ofl/nunito/Nunito%5Bwght%5D.ttf';
-const FONT_SHA256 = 'bb55a5ca5c2042335b3991af27c4d0705d0ef41cac6164ac737fd8f2a1e85207';
+// Vendored Allo 1.1.1: use exactly the Android font, with no network at build time.
+const FONT_SHA256 = '9ae1056c90ecf22e0b59a4f39d2f7fa767b68e605843fafcec508d0b367f279b';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
 
-async function loadFont() {
-	const path = join(here, '.cache/Nunito[wght].ttf');
-	if (!existsSync(path)) {
-		const response = await fetch(FONT_URL);
-		if (!response.ok) throw new Error(`Couldn't download Nunito: ${response.status}`);
-		mkdirSync(dirname(path), { recursive: true });
-		writeFileSync(path, Buffer.from(await response.arrayBuffer()));
-	}
+function loadFont() {
+	const path = join(root, 'app/src/main/res/font/allo_variable.ttf');
 	const hash = createHash('sha256').update(readFileSync(path)).digest('hex');
-	if (hash !== FONT_SHA256) throw new Error(`Unexpected Nunito font file (sha256 ${hash}). Delete ${path} and retry.`);
+	if (hash !== FONT_SHA256) throw new Error(`Unexpected Allo font file (sha256 ${hash}). See fonts/README.md.`);
 	return fontkit.openSync(path);
 }
 
-const font = await loadFont();
+const font = loadFont();
 const shipped = layout(font, ICON);
 
 const outputs = {
